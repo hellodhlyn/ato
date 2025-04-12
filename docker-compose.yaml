@@ -1,0 +1,10 @@
+services:
+  postgres:
+    container_name: ato-postgres
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ato_db
+      POSTGRES_USER: ato_user
+      POSTGRES_PASSWORD: rootpass
+    ports:
+      - "5432:5432"
