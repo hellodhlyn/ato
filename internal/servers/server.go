@@ -14,50 +14,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// loggingMiddleware wraps an http.Handler and logs request details
-func loggingMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
-
-		// Create a custom response writer to capture the status code
-		rw := &responseWriter{
-			ResponseWriter: w,
-			statusCode:     http.StatusOK,
-		}
-
-		// Process the request
-		next.ServeHTTP(rw, r)
-
-		// Calculate duration
-		duration := time.Since(start)
-
-		// Log the request details
-		slog.Info("HTTP Request",
-			"method", r.Method,
-			"path", r.URL.Path,
-			"status", rw.statusCode,
-			"duration", duration,
-			"remote_addr", r.RemoteAddr,
-			"user_agent", r.UserAgent(),
-		)
-	})
-}
-
-// responseWriter is a custom ResponseWriter that captures the status code
-type responseWriter struct {
-	http.ResponseWriter
-	statusCode int
-}
-
-// WriteHeader captures the status code and delegates to the underlying ResponseWriter
-func (rw *responseWriter) WriteHeader(code int) {
-	rw.statusCode = code
-	rw.ResponseWriter.WriteHeader(code)
-}
-
 type Server struct {
 	httpServer *http.Server
 	dbConn     *pgx.Conn
+	logger     *slog.Logger
 }
 
 func NewServer(port int) (*Server, error) {
@@ -67,6 +27,11 @@ func NewServer(port int) (*Server, error) {
 		return nil, err
 	}
 
+	// Set the logger
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+
 	// Create HTTP server
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ping", func(w http.ResponseWriter, r *http.Request) {
@@ -74,23 +39,23 @@ func NewServer(port int) (*Server, error) {
 		w.Write([]byte("pong"))
 	})
 
-	mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn))
+	mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
 
 	// Wrap the mux with the logging middleware
-	handler := loggingMiddleware(mux)
+	handler := loggingMiddleware(logger, mux)
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%d", port),
 		Handler: handler,
 	}
 
-	return &Server{dbConn: conn, httpServer: server}, nil
+	return &Server{dbConn: conn, httpServer: server, logger: logger}, nil
 }
 
 func (s *Server) Listen() error {
 	// Start the server
 	serverErrors := make(chan error, 1)
 	go func() {
-		slog.Info(fmt.Sprintf("Server listening on port %s", s.httpServer.Addr))
+		s.logger.Info(fmt.Sprintf("Server listening on port %s", s.httpServer.Addr))
 		serverErrors <- s.httpServer.ListenAndServe()
 	}()
 
@@ -100,10 +65,10 @@ func (s *Server) Listen() error {
 	select {
 	case err := <-serverErrors:
 		if err != nil && err != http.ErrServerClosed {
-			slog.Error("Server error", "error", err)
+			s.logger.Error("Server error", "error", err)
 		}
 	case <-shutdown:
-		slog.Info("Shutting down...")
+		s.logger.Info("Shutting down...")
 	}
 
 	// Gracefully shutdown the server

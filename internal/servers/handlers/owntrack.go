@@ -13,25 +13,27 @@ import (
 
 type OwnTrackHandler struct {
 	queries *db.Queries
+	logger  *slog.Logger
 }
 
-func NewOwnTrackHandler(conn *pgx.Conn) *OwnTrackHandler {
+func NewOwnTrackHandler(conn *pgx.Conn, logger *slog.Logger) *OwnTrackHandler {
 	return &OwnTrackHandler{
 		queries: db.New(conn),
+		logger:  logger,
 	}
 }
 
 func (h *OwnTrackHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	message, err := io.ReadAll(r.Body)
 	if err != nil {
-		slog.Error("Failed to read OwnTrack payload", "error", err)
+		h.logger.Error("Failed to read OwnTrack payload", "error", err)
 		RespondJSON(w, http.StatusBadRequest, map[string]string{"error": "failed to read payload"})
 		return
 	}
 
 	payload, err := owntrack.ParsePayload(message)
 	if err != nil {
-		slog.Error("Failed to parse OwnTrack payload", "error", err)
+		h.logger.Error("Failed to parse OwnTrack payload", "error", err)
 		RespondJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
 		return
 	}
@@ -48,7 +50,7 @@ func (h *OwnTrackHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Raw:       point.Raw,
 		})
 		if err != nil {
-			slog.Error("Failed to save point", "error", err)
+			h.logger.Error("Failed to save point", "error", err)
 			RespondJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to save point"})
 			return
 		}

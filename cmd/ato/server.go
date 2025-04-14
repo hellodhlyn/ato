@@ -1,9 +1,6 @@
 package main
 
 import (
-	"log/slog"
-	"os"
-
 	"github.com/hellodhlyn/ato/internal/servers"
 )
 
@@ -14,11 +11,9 @@ type ServerCmd struct {
 }
 
 func (c *ServerCmd) Run() error {
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
-
 	server, err := servers.NewServer(c.Port)
 	if err != nil {
-		slog.Error("Failed to create server", "error", err)
+		return err
 	}
 	return server.Listen()
 }
