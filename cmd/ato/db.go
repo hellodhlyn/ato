@@ -5,8 +5,7 @@ import (
 	"os"
 
 	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/postgres"
-	_ "github.com/golang-migrate/migrate/v4/source/file"
+	"github.com/hellodhlyn/ato/internal/db/migrations"
 )
 
 // MigrateCmd is the command to migrate the database
@@ -14,11 +13,9 @@ import (
 type MigrateCmd struct{}
 
 func (c *MigrateCmd) Run() error {
-	dbURL := os.Getenv("DATABASE_URL")
-	migrationsPath := "file://configs/db/migrations"
-	m, err := migrate.New(migrationsPath, dbURL)
+	m, err := migrations.GetMigrations(os.Getenv("DATABASE_URL"))
 	if err != nil {
-		return fmt.Errorf("failed to create migrate instance: %w", err)
+		return fmt.Errorf("failed to prepare migration: %w", err)
 	}
 	defer m.Close()
 

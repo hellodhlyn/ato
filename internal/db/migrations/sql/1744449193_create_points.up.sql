@@ -1,5 +1,5 @@
 create table points (
-  id serial primary key,
+  id bigserial primary key,
   uid varchar(40) not null,
   latitude float not null,
   longitude float not null,

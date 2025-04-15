@@ -9,7 +9,7 @@ import (
 )
 
 type Point struct {
-	ID        int32
+	ID        int64
 	Uid       string
 	Latitude  float64
 	Longitude float64
