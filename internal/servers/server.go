@@ -40,9 +40,10 @@ func NewServer(port int) (*Server, error) {
 	})
 
 	mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
+	mux.Handle("/api/points", handlers.NewPointsHandler(conn, logger))
 
-	// Wrap the mux with the logging middleware
-	handler := loggingMiddleware(logger, mux)
+	// Wrap the mux with the logging and CORS middleware
+	handler := corsMiddleware(loggingMiddleware(logger, mux))
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%d", port),
 		Handler: handler,

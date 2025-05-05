@@ -7,7 +7,51 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const getPointsFiltered = `-- name: GetPointsFiltered :many
+select id, uid, latitude, longitude, altitude, source, raw, created_at, updated_at from points p
+where
+  p.created_at >= $1 and p.created_at <= $2
+order by p.created_at desc
+`
+
+type GetPointsFilteredParams struct {
+	Since pgtype.Timestamptz
+	Until pgtype.Timestamptz
+}
+
+func (q *Queries) GetPointsFiltered(ctx context.Context, arg GetPointsFilteredParams) ([]Point, error) {
+	rows, err := q.db.Query(ctx, getPointsFiltered, arg.Since, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Point
+	for rows.Next() {
+		var i Point
+		if err := rows.Scan(
+			&i.ID,
+			&i.Uid,
+			&i.Latitude,
+			&i.Longitude,
+			&i.Altitude,
+			&i.Source,
+			&i.Raw,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const insertPoint = `-- name: InsertPoint :exec
 insert into points (uid, latitude, longitude, altitude, source, raw) values ($1, $2, $3, $4, $5, $6)
