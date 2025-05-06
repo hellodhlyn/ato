@@ -1,0 +1,11 @@
+.env
+.envrc
+
+.git
+
+client/node_modules/
+client/.react-router/
+client/build/
+
+dist/
+internal/servers/client/

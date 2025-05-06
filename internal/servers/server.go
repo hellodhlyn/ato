@@ -39,11 +39,17 @@ func NewServer(port int) (*Server, error) {
 		w.Write([]byte("pong"))
 	})
 
+	mux.Handle("/", ClientHandler())
 	mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
 	mux.Handle("/api/points", handlers.NewPointsHandler(conn, logger))
+	mux.Handle("/api/configs", handlers.NewConfigsHandler())
 
 	// Wrap the mux with the logging and CORS middleware
-	handler := corsMiddleware(loggingMiddleware(logger, mux))
+	handler := loggingMiddleware(logger, mux)
+	if os.Getenv("ATO_ENV") == "development" {
+		handler = corsMiddleware(handler)
+	}
+
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%d", port),
 		Handler: handler,
@@ -56,7 +62,7 @@ func (s *Server) Listen() error {
 	// Start the server
 	serverErrors := make(chan error, 1)
 	go func() {
-		s.logger.Info(fmt.Sprintf("Server listening on port %s", s.httpServer.Addr))
+		s.logger.Info("Server listening", "addr", s.httpServer.Addr)
 		serverErrors <- s.httpServer.ListenAndServe()
 	}()
 

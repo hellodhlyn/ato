@@ -1,8 +1,9 @@
-import type { LoaderFunctionArgs, MetaArgs } from "react-router";
-import { useLoaderData } from "react-router";
+import type { MetaArgs } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { Clock } from "feather-icons-react";
 import { Calendar } from "~/components/ui/calendar";
+
+const SERVER_HOST = import.meta.env.VITE_SERVER_HOST ?? "";
 
 type Point = {
   lat: number;
@@ -16,16 +17,15 @@ export function meta({}: MetaArgs) {
   ];
 }
 
-export function loader({}: LoaderFunctionArgs) {
-  const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (!googleMapsApiKey) {
-    throw new Error("GOOGLE_MAPS_API_KEY is not set");
-  }
-  return { googleMapsApiKey };
-}
-
 export default function Index() {
-  const { googleMapsApiKey } = useLoaderData<typeof loader>();
+  const [googleMapsApiKey, setGoogleMapsApiKey] = useState<string | null>(null);
+  useEffect(() => {
+    fetch(`${SERVER_HOST}/api/configs`)
+      .then((res) => res.json())
+      .then((data) => {
+        setGoogleMapsApiKey(data.google_maps_api_key);
+      });
+  }, []);
 
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
@@ -40,6 +40,10 @@ export default function Index() {
   const calendarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!googleMapsApiKey) {
+      return;
+    }
+
     const initMap = () => {
       // @ts-ignore
       if ((window as any).google) {
@@ -62,7 +66,7 @@ export default function Index() {
     } else {
       initMap();
     }
-  }, []);
+  }, [googleMapsApiKey]);
 
   useEffect(() => {
     const since = new Date(selectedDate);
@@ -71,7 +75,7 @@ export default function Index() {
     until.setHours(23, 59, 59, 999);
 
     const params = new URLSearchParams({ since: since.toISOString(), until: until.toISOString() });
-    fetch(`http://localhost:8080/api/points?${params}`)
+    fetch(`${SERVER_HOST}/api/points?${params}`)
       .then((res) => res.json())
       .then((data) => {
         setPoints(data);
@@ -142,13 +146,14 @@ export default function Index() {
       <div className="absolute top-0 w-full h-full max-w-lg mx-auto p-4 xl:p-8 pointer-events-none">
         <div className="p-4 w-full flex items-center gap-2 bg-white rounded-lg shadow-lg pointer-events-auto">
           <Clock className="size-4 text-neutral-900" />
-          <button
-            className="text-gray-500 cursor-pointer bg-transparent border-none outline-none"
+          <span>Visits on</span>
+          <div
+            className="px-2 py-1 bg-neutral-900 text-neutral-50 rounded-md cursor-pointer hover:bg-neutral-800 transition-all"
             onClick={() => setShowCalendar(true)}
             onFocus={() => setShowCalendar(true)}
           >
             {selectedDate.toLocaleDateString()}
-          </button>
+          </div>
         </div>
         {(showCalendar || isCalendarClosing) && (
           <div
@@ -158,6 +163,7 @@ export default function Index() {
             <Calendar
               mode="single"
               selected={selectedDate}
+              defaultMonth={selectedDate}
               disabled={{ after: new Date() }}
               onSelect={(day) => {
                 if (day) {
