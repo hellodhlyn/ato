@@ -13,9 +13,8 @@ import (
 
 const getPointsFiltered = `-- name: GetPointsFiltered :many
 select id, uid, latitude, longitude, altitude, source, raw, created_at, updated_at from points p
-where
-  p.created_at >= $1 and p.created_at <= $2
-order by p.created_at desc
+where p.created_at >= $1 and p.created_at <= $2
+order by p.created_at asc
 `
 
 type GetPointsFilteredParams struct {
@@ -53,6 +52,26 @@ func (q *Queries) GetPointsFiltered(ctx context.Context, arg GetPointsFilteredPa
 	return items, nil
 }
 
+const getUserCredential = `-- name: GetUserCredential :one
+select id, web_authn_id, credential_id, public_key, attestation_type, raw_data, created_at, updated_at from web_authn_credentials limit 1
+`
+
+func (q *Queries) GetUserCredential(ctx context.Context) (WebAuthnCredential, error) {
+	row := q.db.QueryRow(ctx, getUserCredential)
+	var i WebAuthnCredential
+	err := row.Scan(
+		&i.ID,
+		&i.WebAuthnID,
+		&i.CredentialID,
+		&i.PublicKey,
+		&i.AttestationType,
+		&i.RawData,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertPoint = `-- name: InsertPoint :exec
 insert into points (uid, latitude, longitude, altitude, source, raw) values ($1, $2, $3, $4, $5, $6)
 `
@@ -75,5 +94,42 @@ func (q *Queries) InsertPoint(ctx context.Context, arg InsertPointParams) error 
 		arg.Source,
 		arg.Raw,
 	)
+	return err
+}
+
+const insertUserCredential = `-- name: InsertUserCredential :exec
+insert into web_authn_credentials (web_authn_id, credential_id, public_key, attestation_type, raw_data) values ($1, $2, $3, $4, $5)
+`
+
+type InsertUserCredentialParams struct {
+	WebAuthnID      []byte
+	CredentialID    []byte
+	PublicKey       []byte
+	AttestationType string
+	RawData         []byte
+}
+
+func (q *Queries) InsertUserCredential(ctx context.Context, arg InsertUserCredentialParams) error {
+	_, err := q.db.Exec(ctx, insertUserCredential,
+		arg.WebAuthnID,
+		arg.CredentialID,
+		arg.PublicKey,
+		arg.AttestationType,
+		arg.RawData,
+	)
+	return err
+}
+
+const updateUserCredentialRawData = `-- name: UpdateUserCredentialRawData :exec
+update web_authn_credentials set raw_data = $2, updated_at = now() where web_authn_id = $1
+`
+
+type UpdateUserCredentialRawDataParams struct {
+	WebAuthnID []byte
+	RawData    []byte
+}
+
+func (q *Queries) UpdateUserCredentialRawData(ctx context.Context, arg UpdateUserCredentialRawDataParams) error {
+	_, err := q.db.Exec(ctx, updateUserCredentialRawData, arg.WebAuthnID, arg.RawData)
 	return err
 }

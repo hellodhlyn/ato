@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hellodhlyn/ato/internal/servers/handlers"
+	"github.com/hellodhlyn/ato/internal/servers/handlers/auth"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -28,9 +28,11 @@ func NewServer(port int) (*Server, error) {
 	}
 
 	// Set the logger
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-	}))
+	logLevel := slog.LevelInfo
+	if os.Getenv("ATO_ENV") == "development" {
+		logLevel = slog.LevelDebug
+	}
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 
 	// Create HTTP server
 	mux := http.NewServeMux()
@@ -39,10 +41,24 @@ func NewServer(port int) (*Server, error) {
 		w.Write([]byte("pong"))
 	})
 
+	// ========= Handlers =========
+	// Handle client requests
 	mux.Handle("/", ClientHandler())
-	mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
-	mux.Handle("/api/points", handlers.NewPointsHandler(conn, logger))
-	mux.Handle("/api/configs", handlers.NewConfigsHandler())
+
+	// Handle authorization requests
+	authHandler, err := auth.NewWebAuthnHandler(conn, logger)
+	if err != nil {
+		return nil, err
+	}
+	mux.Handle("/auth/", authHandler)
+
+	// Handle client API requests
+	// mux.Handle("/api/points", UserAuthenticated(userAuthenticator, handlers.NewPointsHandler(conn, logger)))
+	// mux.Handle("/api/configs", UserAuthenticated(userAuthenticator, handlers.NewConfigsHandler()))
+
+	// TODO: api authentication
+	// Handle collection API requests
+	// mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
 
 	// Wrap the mux with the logging and CORS middleware
 	handler := loggingMiddleware(logger, mux)
