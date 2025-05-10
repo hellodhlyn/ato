@@ -11,18 +11,20 @@ import (
 	"time"
 
 	"github.com/hellodhlyn/ato/internal/servers/handlers/auth"
-	"github.com/jackc/pgx/v5"
+	"github.com/hellodhlyn/ato/internal/servers/handlers/configs"
+	"github.com/hellodhlyn/ato/internal/servers/handlers/points"
+	"github.com/hellodhlyn/ato/internal/servers/middlewares"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Server struct {
 	httpServer *http.Server
-	dbConn     *pgx.Conn
 	logger     *slog.Logger
 }
 
 func NewServer(port int) (*Server, error) {
 	// Connect to DB
-	conn, err := pgx.Connect(context.Background(), os.Getenv("DATABASE_URL"))
+	pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
 	if err != nil {
 		return nil, err
 	}
@@ -46,24 +48,24 @@ func NewServer(port int) (*Server, error) {
 	mux.Handle("/", ClientHandler())
 
 	// Handle authorization requests
-	authHandler, err := auth.NewWebAuthnHandler(conn, logger)
+	authHandler, err := auth.NewWebAuthnHandler(pool, logger)
 	if err != nil {
 		return nil, err
 	}
 	mux.Handle("/auth/", authHandler)
 
 	// Handle client API requests
-	// mux.Handle("/api/points", UserAuthenticated(userAuthenticator, handlers.NewPointsHandler(conn, logger)))
-	// mux.Handle("/api/configs", UserAuthenticated(userAuthenticator, handlers.NewConfigsHandler()))
+	mux.Handle("/api/points", middlewares.AuthenticateUser(points.NewHandler(pool, logger), logger))
+	mux.Handle("/api/configs", middlewares.AuthenticateUser(configs.NewHandler(), logger))
 
 	// TODO: api authentication
 	// Handle collection API requests
 	// mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
 
 	// Wrap the mux with the logging and CORS middleware
-	handler := loggingMiddleware(logger, mux)
+	handler := middlewares.Logging(logger, mux)
 	if os.Getenv("ATO_ENV") == "development" {
-		handler = corsMiddleware(handler)
+		handler = middlewares.CORS(handler)
 	}
 
 	server := &http.Server{
@@ -71,7 +73,7 @@ func NewServer(port int) (*Server, error) {
 		Handler: handler,
 	}
 
-	return &Server{dbConn: conn, httpServer: server, logger: logger}, nil
+	return &Server{httpServer: server, logger: logger}, nil
 }
 
 func (s *Server) Listen() error {

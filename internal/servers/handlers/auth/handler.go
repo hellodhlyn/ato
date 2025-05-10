@@ -11,6 +11,7 @@ import (
 	"github.com/hellodhlyn/ato/internal/servers/authenticators"
 	"github.com/hellodhlyn/ato/internal/servers/handlers"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 var ResponseJSON = handlers.RespondJSON
@@ -21,7 +22,7 @@ type WebAuthnHandler struct {
 	logger          *slog.Logger
 }
 
-func NewWebAuthnHandler(conn *pgx.Conn, logger *slog.Logger) (*WebAuthnHandler, error) {
+func NewWebAuthnHandler(pool *pgxpool.Pool, logger *slog.Logger) (*WebAuthnHandler, error) {
 	webAuthn, err := NewWebAuthnService()
 	if err != nil {
 		return nil, err
@@ -29,7 +30,7 @@ func NewWebAuthnHandler(conn *pgx.Conn, logger *slog.Logger) (*WebAuthnHandler, 
 
 	return &WebAuthnHandler{
 		webAuthnService: webAuthn,
-		queries:         db.New(conn),
+		queries:         db.New(pool),
 		logger:          logger,
 	}, nil
 }

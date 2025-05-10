@@ -1,4 +1,4 @@
-package handlers
+package points
 
 import (
 	"log/slog"
@@ -6,20 +6,32 @@ import (
 	"time"
 
 	"github.com/hellodhlyn/ato/internal/db"
-	"github.com/jackc/pgx/v5"
+	"github.com/hellodhlyn/ato/internal/servers/handlers"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type PointsHandler struct {
+var RespondJSON = handlers.RespondJSON
+
+type Handler struct {
 	queries *db.Queries
 	logger  *slog.Logger
 }
 
-func NewPointsHandler(conn *pgx.Conn, logger *slog.Logger) *PointsHandler {
-	return &PointsHandler{
-		queries: db.New(conn),
+func NewHandler(pool *pgxpool.Pool, logger *slog.Logger) *Handler {
+	return &Handler{
+		queries: db.New(pool),
 		logger:  logger,
 	}
+}
+
+// ServeHTTP handles requests for location points.
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Path == "/api/points" {
+		h.getPoints(w, r)
+		return
+	}
+	http.Error(w, "not found", http.StatusNotFound)
 }
 
 type PointResponse struct {
@@ -30,8 +42,6 @@ type PointResponse struct {
 	Timestamp string  `json:"timestamp"`
 }
 
-// ServeHTTP handles requests for location points.
-//
 // GET /api/points
 // [Request Params]
 //   - since: since timestamp
@@ -48,12 +58,7 @@ type PointResponse struct {
 //	    "timestamp": "2025-03-09T03:09:39Z"
 //	  }
 //	]
-func (h *PointsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		RespondJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
-		return
-	}
-
+func (h *Handler) getPoints(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	since, err := parseTimestampParam(q, "since")
 	if err != nil {
