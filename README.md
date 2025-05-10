@@ -1,7 +1,7 @@
 # ATO
 > ATO is a self-hosted alternative to Google Maps Timeline.
 
-## Usages
+## Getting Started
 ### Environment Variables
 
 | Name | Description | Example |
@@ -20,7 +20,20 @@ ato db migrate
 
 # Run server
 ato server --port 8080
+
+# Generate API key for collectors
+ato credentials generate --scope <scope>
 ```
+
+## Supported Trackers
+### OwnTracks
+
+1. Generate API key with `ato credentials generate --scope collect:owntracks`
+2. Install the OwnTracks app on your phone
+3. Go to app settings and set the following:
+    - Change to HTTP mode
+    - Set the server URL to your server URL with the path `/collect/owntracks`
+    - Enable authentication and set the username to `ato_user`, and the password to the API key you generated in step 1
 
 ## Development
 ### Generate DB Schema

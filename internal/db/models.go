@@ -8,6 +8,14 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ApiCredential struct {
+	ID           int64
+	ApiTokenHash []byte
+	Scopes       []string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type Point struct {
 	ID        int64
 	Uid       string

@@ -8,8 +8,9 @@ import (
 )
 
 var CLI struct {
-	Server ServerCmd `cmd:"" help:"Start the server"`
-	DB     DBCmd     `cmd:"" help:"Database commands"`
+	Credentials CredentialsCmd `cmd:"" help:"Handle credentials"`
+	DB          DBCmd          `cmd:"" help:"Handle database"`
+	Server      ServerCmd      `cmd:"" help:"Start the server"`
 }
 
 func main() {

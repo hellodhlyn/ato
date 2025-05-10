@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/hellodhlyn/ato/internal/servers/handlers/auth"
+	"github.com/hellodhlyn/ato/internal/servers/handlers/collects"
 	"github.com/hellodhlyn/ato/internal/servers/handlers/configs"
 	"github.com/hellodhlyn/ato/internal/servers/handlers/points"
 	"github.com/hellodhlyn/ato/internal/servers/middlewares"
@@ -44,6 +45,12 @@ func NewServer(port int) (*Server, error) {
 	})
 
 	// ========= Handlers =========
+	// Wrap the mux with the logging and CORS middleware
+	handler := middlewares.Logging(logger, mux)
+	if os.Getenv("ATO_ENV") == "development" {
+		handler = middlewares.CORS(handler)
+	}
+
 	// Handle client requests
 	mux.Handle("/", ClientHandler())
 
@@ -58,15 +65,8 @@ func NewServer(port int) (*Server, error) {
 	mux.Handle("/api/points", middlewares.AuthenticateUser(points.NewHandler(pool, logger), logger))
 	mux.Handle("/api/configs", middlewares.AuthenticateUser(configs.NewHandler(), logger))
 
-	// TODO: api authentication
 	// Handle collection API requests
-	// mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
-
-	// Wrap the mux with the logging and CORS middleware
-	handler := middlewares.Logging(logger, mux)
-	if os.Getenv("ATO_ENV") == "development" {
-		handler = middlewares.CORS(handler)
-	}
+	mux.Handle("/collect/owntracks", middlewares.BasicAuthAPI(collects.NewOwnTrackHandler(pool, logger), logger, pool, "collect:owntracks"))
 
 	server := &http.Server{
 		Addr:    fmt.Sprintf(":%d", port),

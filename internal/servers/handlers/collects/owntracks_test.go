@@ -1,4 +1,4 @@
-package handlers
+package collects
 
 import (
 	"bytes"
@@ -9,8 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/hellodhlyn/ato/internal/collectors/owntracks"
 	"github.com/hellodhlyn/ato/internal/db"
-	"github.com/hellodhlyn/ato/internal/owntrack"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
@@ -62,7 +62,7 @@ func TestOwnTrackHandler_ServeHTTP(t *testing.T) {
 	}{
 		{
 			name: "valid location payload",
-			payload: &owntrack.PayloadLocation{
+			payload: &owntracks.PayloadLocation{
 				Type: "location",
 				Lat:  37.579617,
 				Lon:  126.977041,
@@ -85,7 +85,7 @@ func TestOwnTrackHandler_ServeHTTP(t *testing.T) {
 		},
 		{
 			name: "database error",
-			payload: &owntrack.PayloadLocation{
+			payload: &owntracks.PayloadLocation{
 				Type: "location",
 				Lat:  37.579617,
 				Lon:  126.977041,

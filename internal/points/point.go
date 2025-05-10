@@ -3,12 +3,12 @@ package points
 import (
 	"time"
 
-	"github.com/hellodhlyn/ato/internal/owntrack"
+	"github.com/hellodhlyn/ato/internal/collectors/owntracks"
 	nanoid "github.com/matoous/go-nanoid/v2"
 )
 
 const (
-	SourceOwnTrack = "owntrack"
+	SourceOwnTracks = "owntracks"
 )
 
 type Point struct {
@@ -26,13 +26,13 @@ type Point struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-func NewOwntrackPoint(payload *owntrack.PayloadLocation, raw []byte) *Point {
+func NewOwnTracksPoint(payload *owntracks.PayloadLocation, raw []byte) *Point {
 	return &Point{
 		UID:       nanoid.Must(),
 		Latitude:  payload.Lat,
 		Longitude: payload.Lon,
 		Altitude:  float64(*payload.Alt),
-		Source:    SourceOwnTrack,
+		Source:    SourceOwnTracks,
 		Raw:       raw,
 		CreatedAt: time.Unix(payload.Tst, 0),
 		UpdatedAt: time.Unix(payload.Tst, 0),

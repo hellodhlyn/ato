@@ -1,28 +1,32 @@
-package handlers
+package collects
 
 import (
 	"io"
 	"log/slog"
 	"net/http"
 
+	"github.com/hellodhlyn/ato/internal/collectors/owntracks"
 	"github.com/hellodhlyn/ato/internal/db"
-	"github.com/hellodhlyn/ato/internal/owntrack"
 	"github.com/hellodhlyn/ato/internal/points"
-	"github.com/jackc/pgx/v5"
+	"github.com/hellodhlyn/ato/internal/servers/handlers"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+var RespondJSON = handlers.RespondJSON
 
 type OwnTrackHandler struct {
 	queries *db.Queries
 	logger  *slog.Logger
 }
 
-func NewOwnTrackHandler(conn *pgx.Conn, logger *slog.Logger) *OwnTrackHandler {
+func NewOwnTrackHandler(pool *pgxpool.Pool, logger *slog.Logger) *OwnTrackHandler {
 	return &OwnTrackHandler{
-		queries: db.New(conn),
+		queries: db.New(pool),
 		logger:  logger,
 	}
 }
 
+// ServeHTTP handles requests for OwnTrack payloads.
 func (h *OwnTrackHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	message, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -31,7 +35,7 @@ func (h *OwnTrackHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	payload, err := owntrack.ParsePayload(message)
+	payload, err := owntracks.ParsePayload(message)
 	if err != nil {
 		h.logger.Error("Failed to parse OwnTrack payload", "error", err)
 		RespondJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid payload"})
@@ -39,8 +43,8 @@ func (h *OwnTrackHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch payload := payload.(type) {
-	case *owntrack.PayloadLocation:
-		point := points.NewOwntrackPoint(payload, message)
+	case *owntracks.PayloadLocation:
+		point := points.NewOwnTracksPoint(payload, message)
 		err = h.queries.InsertPoint(r.Context(), db.InsertPointParams{
 			Uid:       point.UID,
 			Latitude:  point.Latitude,

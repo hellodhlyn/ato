@@ -1,4 +1,4 @@
-package owntrack
+package owntracks
 
 import (
 	"encoding/json"

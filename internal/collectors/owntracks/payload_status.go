@@ -1,4 +1,4 @@
-package owntrack
+package owntracks
 
 // Status represents a device status message in OwnTracks
 // Specification: https://owntracks.org/booklet/tech/json/#_typestatus
