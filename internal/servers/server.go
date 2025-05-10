@@ -10,27 +10,31 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hellodhlyn/ato/internal/servers/handlers"
-	"github.com/jackc/pgx/v5"
+	"github.com/hellodhlyn/ato/internal/servers/handlers/auth"
+	"github.com/hellodhlyn/ato/internal/servers/handlers/configs"
+	"github.com/hellodhlyn/ato/internal/servers/handlers/points"
+	"github.com/hellodhlyn/ato/internal/servers/middlewares"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Server struct {
 	httpServer *http.Server
-	dbConn     *pgx.Conn
 	logger     *slog.Logger
 }
 
 func NewServer(port int) (*Server, error) {
 	// Connect to DB
-	conn, err := pgx.Connect(context.Background(), os.Getenv("DATABASE_URL"))
+	pool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
 	if err != nil {
 		return nil, err
 	}
 
 	// Set the logger
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-	}))
+	logLevel := slog.LevelInfo
+	if os.Getenv("ATO_ENV") == "development" {
+		logLevel = slog.LevelDebug
+	}
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel}))
 
 	// Create HTTP server
 	mux := http.NewServeMux()
@@ -39,15 +43,29 @@ func NewServer(port int) (*Server, error) {
 		w.Write([]byte("pong"))
 	})
 
+	// ========= Handlers =========
+	// Handle client requests
 	mux.Handle("/", ClientHandler())
-	mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
-	mux.Handle("/api/points", handlers.NewPointsHandler(conn, logger))
-	mux.Handle("/api/configs", handlers.NewConfigsHandler())
+
+	// Handle authorization requests
+	authHandler, err := auth.NewWebAuthnHandler(pool, logger)
+	if err != nil {
+		return nil, err
+	}
+	mux.Handle("/auth/", authHandler)
+
+	// Handle client API requests
+	mux.Handle("/api/points", middlewares.AuthenticateUser(points.NewHandler(pool, logger), logger))
+	mux.Handle("/api/configs", middlewares.AuthenticateUser(configs.NewHandler(), logger))
+
+	// TODO: api authentication
+	// Handle collection API requests
+	// mux.Handle("/api/owntrack", handlers.NewOwnTrackHandler(conn, logger))
 
 	// Wrap the mux with the logging and CORS middleware
-	handler := loggingMiddleware(logger, mux)
+	handler := middlewares.Logging(logger, mux)
 	if os.Getenv("ATO_ENV") == "development" {
-		handler = corsMiddleware(handler)
+		handler = middlewares.CORS(handler)
 	}
 
 	server := &http.Server{
@@ -55,7 +73,7 @@ func NewServer(port int) (*Server, error) {
 		Handler: handler,
 	}
 
-	return &Server{dbConn: conn, httpServer: server, logger: logger}, nil
+	return &Server{httpServer: server, logger: logger}, nil
 }
 
 func (s *Server) Listen() error {

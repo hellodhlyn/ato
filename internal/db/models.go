@@ -19,3 +19,14 @@ type Point struct {
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
 }
+
+type WebAuthnCredential struct {
+	ID              int64
+	WebAuthnID      []byte
+	CredentialID    []byte
+	PublicKey       []byte
+	AttestationType string
+	RawData         []byte
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+}

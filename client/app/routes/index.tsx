@@ -1,9 +1,8 @@
-import type { MetaArgs } from "react-router";
+import { useNavigate, type MetaArgs } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { Clock } from "feather-icons-react";
 import { Calendar } from "~/components/ui/calendar";
-
-const SERVER_HOST = import.meta.env.VITE_SERVER_HOST ?? "";
+import { makeRequest, type ApiError } from "~/components/api/api.client";
 
 type Point = {
   lat: number;
@@ -19,13 +18,19 @@ export function meta({}: MetaArgs) {
 
 export default function Index() {
   const [googleMapsApiKey, setGoogleMapsApiKey] = useState<string | null>(null);
+  const navigate = useNavigate();
+
   useEffect(() => {
-    fetch(`${SERVER_HOST}/api/configs`)
-      .then((res) => res.json())
-      .then((data) => {
-        setGoogleMapsApiKey(data.google_maps_api_key);
+    makeRequest("/api/configs")
+      .then((data) => setGoogleMapsApiKey(data.google_maps_api_key))
+      .catch((err: ApiError) => {
+        if (err.httpStatus === 401) {
+          navigate("/signin");
+        } else {
+          throw err;
+        }
       });
-  }, []);
+  }, [navigate]);
 
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
@@ -75,12 +80,16 @@ export default function Index() {
     until.setHours(23, 59, 59, 999);
 
     const params = new URLSearchParams({ since: since.toISOString(), until: until.toISOString() });
-    fetch(`${SERVER_HOST}/api/points?${params}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setPoints(data);
+    makeRequest(`/api/points?${params}`)
+      .then((data) => setPoints(data))
+      .catch((err: ApiError) => {
+        if (err.httpStatus === 401) {
+          navigate("/signin");
+        } else {
+          throw err;
+        }
       });
-  }, [selectedDate]);
+  }, [selectedDate, navigate]);
 
   useEffect(() => {
     // Draw polyline when points change and map is ready
