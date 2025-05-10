@@ -12,12 +12,16 @@ type WebAuthnUser struct {
 	credentials []webauthn.Credential
 }
 
-func NewWebAuthnUser() *WebAuthnUser {
+func NewWebAuthnUser() (*WebAuthnUser, error) {
 	webAuthnID := make([]byte, 64)
-	rand.Read(webAuthnID)
+	_, err := rand.Read(webAuthnID)
+	if err != nil {
+		return nil, err
+	}
+
 	return &WebAuthnUser{
 		webAuthnID: webAuthnID,
-	}
+	}, nil
 }
 
 func NewWebAuthnUserWithID(webAuthnID []byte) *WebAuthnUser {

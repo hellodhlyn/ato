@@ -8,7 +8,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func GenereteUserAccessToken() (string, error) {
+func GenerateUserAccessToken() (string, error) {
 	secret, err := sessionSecret()
 	if err != nil {
 		return "", err

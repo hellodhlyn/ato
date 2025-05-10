@@ -10,11 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestGenereteUserAccessToken_Success(t *testing.T) {
+func TestGenerateUserAccessToken_Success(t *testing.T) {
 	os.Setenv("ATO_SESSION_SECRET", uuid.New().String())
 	defer os.Unsetenv("ATO_SESSION_SECRET")
 
-	token, err := GenereteUserAccessToken()
+	token, err := GenerateUserAccessToken()
 	require.NoError(t, err)
 	require.NotEmpty(t, token)
 
@@ -22,9 +22,9 @@ func TestGenereteUserAccessToken_Success(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestGenereteUserAccessToken_MissingSecret(t *testing.T) {
+func TestGenerateUserAccessToken_MissingSecret(t *testing.T) {
 	os.Unsetenv("ATO_SESSION_SECRET")
-	_, err := GenereteUserAccessToken()
+	_, err := GenerateUserAccessToken()
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "ATO_SESSION_SECRET is not set")
 }

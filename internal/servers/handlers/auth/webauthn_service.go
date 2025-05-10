@@ -57,17 +57,21 @@ func NewWebAuthnService() (*WebAuthnService, error) {
 
 // BeginUserRegistration generates a challenge for a user to register.
 func (a *WebAuthnService) BeginUserRegistration() (*protocol.CredentialCreation, string, error) {
-	user := NewWebAuthnUser()
+	user, err := NewWebAuthnUser()
+	if err != nil {
+		return nil, "", err
+	}
+
 	options, session, err := a.webAuthn.BeginRegistration(user)
 	if err != nil {
 		return nil, "", err
 	}
 
-	storedWebAuthnSessions[session.Challenge] = &WebAuthnSession{
+	webAuthnSessionStore.Store(session.Challenge, &WebAuthnSession{
 		action:  "register",
 		session: session,
 		user:    user,
-	}
+	})
 
 	return options, session.Challenge, nil
 }
@@ -84,11 +88,11 @@ func (a *WebAuthnService) FinishUserRegistration(queries *db.Queries, r *http.Re
 		return err
 	}
 
-	session, ok := storedWebAuthnSessions[registrationRequest.Challenge]
+	session, ok := webAuthnSessionStore.Load(registrationRequest.Challenge)
 	if !ok || session == nil || session.action != "register" {
 		return errors.New("registration session not found")
 	}
-	defer delete(storedWebAuthnSessions, registrationRequest.Challenge)
+	webAuthnSessionStore.Delete(registrationRequest.Challenge)
 
 	rawResponse, err := json.Marshal(registrationRequest.RegistrationResponse)
 	if err != nil {
@@ -122,16 +126,19 @@ func (a *WebAuthnService) FinishUserRegistration(queries *db.Queries, r *http.Re
 
 // BeginUserLogin generates a challenge for a user to login.
 func (a *WebAuthnService) BeginLogin(ctx context.Context, user *WebAuthnUser) (*protocol.CredentialAssertion, string, error) {
+	if user == nil {
+		return nil, "", errors.New("user is nil")
+	}
 	options, session, err := a.webAuthn.BeginLogin(user)
 	if err != nil {
 		return nil, "", err
 	}
 
-	storedWebAuthnSessions[session.Challenge] = &WebAuthnSession{
+	webAuthnSessionStore.Store(session.Challenge, &WebAuthnSession{
 		action:  "login",
 		session: session,
 		user:    user,
-	}
+	})
 
 	return options, session.Challenge, nil
 }
@@ -147,11 +154,11 @@ func (a *WebAuthnService) FinishUserLogin(queries *db.Queries, r *http.Request) 
 		return err
 	}
 
-	session, ok := storedWebAuthnSessions[loginRequest.Challenge]
+	session, ok := webAuthnSessionStore.Load(loginRequest.Challenge)
 	if !ok || session == nil || session.action != "login" {
 		return errors.New("login session not found")
 	}
-	defer delete(storedWebAuthnSessions, loginRequest.Challenge)
+	webAuthnSessionStore.Delete(loginRequest.Challenge)
 
 	rawResponse, err := json.Marshal(loginRequest.LoginResponse)
 	if err != nil {

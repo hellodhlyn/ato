@@ -55,7 +55,11 @@ export default function SignIn() {
   };
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center">
+    <div className="flex h-screen w-screen items-center justify-center flex-col">
+      <div className="py-4 text-center">
+        <p className="text-4xl font-black font-stretch-extra-expanded">ATO</p>
+        <p className="text-sm text-gray-500">Self-hosted location tracker</p>
+      </div>
       <div className="w-full max-w-96 p-4 border border-gray-200 rounded-lg shadow-lg">
         <h1 className="text-2xl font-bold">Hello!</h1>
         {registrationChallenge ?
@@ -69,7 +73,7 @@ export default function SignIn() {
             </button>
           </> :
           <>
-            <p className="my-2">Please sign in to use ATO.</p>
+            <p className="my-2">Please sign in to use.</p>
             <button
               className="w-full p-2 rounded-md bg-neutral-900 hover:bg-neutral-600 text-white transition-colors cursor-pointer"
               onClick={handleAuthentication}

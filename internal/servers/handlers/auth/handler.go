@@ -135,7 +135,7 @@ func (h *WebAuthnHandler) createTokens(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessToken, err := authenticators.GenereteUserAccessToken()
+	accessToken, err := authenticators.GenerateUserAccessToken()
 	if err != nil {
 		h.logger.Error("Failed to generate user access token", "error", err)
 		ResponseJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
