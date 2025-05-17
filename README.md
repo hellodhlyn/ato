@@ -22,13 +22,13 @@ ato db migrate
 ato server --port 8080
 
 # Generate API key for collectors
-ato credentials generate --scope <scope>
+ato credentials generate --scopes <scope>
 ```
 
 ## Supported Trackers
 ### OwnTracks
 
-1. Generate API key with `ato credentials generate --scope collect:owntracks`
+1. Generate API key with `ato credentials generate --scopes collect:owntracks`
 2. Install the OwnTracks app on your phone
 3. Go to app settings and set the following:
     - Change to HTTP mode
