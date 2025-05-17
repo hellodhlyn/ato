@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getAPICredential = `-- name: GetAPICredential :one
+select id, api_token_hash, scopes, created_at, updated_at from api_credentials where api_token_hash = $1
+`
+
+func (q *Queries) GetAPICredential(ctx context.Context, apiTokenHash []byte) (ApiCredential, error) {
+	row := q.db.QueryRow(ctx, getAPICredential, apiTokenHash)
+	var i ApiCredential
+	err := row.Scan(
+		&i.ID,
+		&i.ApiTokenHash,
+		&i.Scopes,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getPointsFiltered = `-- name: GetPointsFiltered :many
 select id, uid, latitude, longitude, altitude, source, raw, created_at, updated_at from points p
 where p.created_at >= $1 and p.created_at <= $2
@@ -70,6 +87,20 @@ func (q *Queries) GetUserCredential(ctx context.Context) (WebAuthnCredential, er
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const insertAPICredential = `-- name: InsertAPICredential :exec
+insert into api_credentials (api_token_hash, scopes) values ($1, $2)
+`
+
+type InsertAPICredentialParams struct {
+	ApiTokenHash []byte
+	Scopes       []string
+}
+
+func (q *Queries) InsertAPICredential(ctx context.Context, arg InsertAPICredentialParams) error {
+	_, err := q.db.Exec(ctx, insertAPICredential, arg.ApiTokenHash, arg.Scopes)
+	return err
 }
 
 const insertPoint = `-- name: InsertPoint :exec

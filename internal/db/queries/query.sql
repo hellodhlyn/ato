@@ -14,3 +14,9 @@ insert into web_authn_credentials (web_authn_id, credential_id, public_key, atte
 
 -- name: UpdateUserCredentialRawData :exec
 update web_authn_credentials set raw_data = $2, updated_at = now() where web_authn_id = $1;
+
+-- name: InsertAPICredential :exec
+insert into api_credentials (api_token_hash, scopes) values ($1, $2);
+
+-- name: GetAPICredential :one
+select * from api_credentials where api_token_hash = $1;

@@ -1,4 +1,4 @@
-package owntrack
+package owntracks
 
 // Location represents a device location message in OwnTracks
 // Specification: https://owntracks.org/booklet/tech/json/#_typelocation
