@@ -18,6 +18,7 @@ export function meta({}: MetaArgs) {
 
 export default function Index() {
   const [googleMapsApiKey, setGoogleMapsApiKey] = useState<string | null>(null);
+  const [isMapInitialized, setIsMapInitialized] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -58,6 +59,7 @@ export default function Index() {
           zoom: 15,
           disableDefaultUI: true,
         });
+        setIsMapInitialized(true);
       }
     };
 
@@ -74,6 +76,10 @@ export default function Index() {
   }, [googleMapsApiKey]);
 
   useEffect(() => {
+    if (!isMapInitialized) {
+      return;
+    }
+
     const since = new Date(selectedDate);
     since.setHours(0, 0, 0, 0);
     const until = new Date(selectedDate);
@@ -89,7 +95,7 @@ export default function Index() {
           throw err;
         }
       });
-  }, [selectedDate, navigate]);
+  }, [selectedDate, navigate, isMapInitialized]);
 
   useEffect(() => {
     // Draw polyline when points change and map is ready
