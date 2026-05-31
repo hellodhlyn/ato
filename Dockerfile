@@ -1,10 +1,11 @@
 ### Client Builder
-FROM node:22-slim AS client-builder
+FROM --platform=$BUILDPLATFORM node:22-slim AS client-builder
 
 WORKDIR /usr/src/app
 
 COPY client/package.json .
 COPY client/pnpm-lock.yaml .
+COPY client/pnpm-workspace.yaml .
 
 RUN npm install -g pnpm
 RUN pnpm install
@@ -15,7 +16,9 @@ RUN pnpm run build
 
 
 ### Server Builder
-FROM golang:1.24-alpine AS server-builder
+FROM --platform=$BUILDPLATFORM golang:1.26.3-alpine AS server-builder
+ARG TARGETOS
+ARG TARGETARCH
 RUN apk update && apk add git && apk add ca-certificates && apk add tzdata
 
 WORKDIR /usr/src/app
@@ -25,7 +28,7 @@ RUN go mod download
 
 COPY . .
 COPY --from=client-builder /usr/src/app/build/* internal/servers/client/
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -a -ldflags '-s' -o dist/ato ./cmd/ato
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -a -ldflags '-s' -o dist/ato ./cmd/ato
 
 
 ### Make executable image
